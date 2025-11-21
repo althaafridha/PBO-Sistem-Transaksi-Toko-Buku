@@ -105,17 +105,38 @@ class Member {
 public:
     string id, name;
     double balance;
+    int points;
 
     Member(string id_, string name_, double bal)
-        : id(id_), name(name_), balance(bal) {}
+        : id(id_), name(name_), balance(bal), points(0) {}
 
     void purchase(Item &it, int qty) {
+        purchase(it, qty, false);
+    }
+
+    void purchase(Item &it, int qty, bool redeem) {
         logger.write("[PURCHASE] Member: " + id + ", Item: " + it.getId());
 
         if (it.typeName() != "EBook" && it.getStock() < qty)
             throw OutOfStock("Stock tidak cukup.");
 
-        double total = it.purchasePrice(qty);
+        double originalTotal = it.purchasePrice(qty);
+        double total = originalTotal;
+        double discount = 0;
+
+        if (redeem) {
+            discount = points * 100; 
+
+            if (discount > total)
+                discount = total;
+
+            total -= discount;
+
+            cout << "Redeem berhasil! Potongan: Rp" << discount << endl;
+
+            points -= (int)(discount / 100);
+        }
+
         if (balance < total)
             throw InsufficientBalance("Saldo tidak cukup.");
 
@@ -124,7 +145,13 @@ public:
         if (it.typeName() != "EBook")
             it.reduceStock(qty);
 
-        cout << "Pembelian berhasil! Total: " << total << endl;
+        int earned = (int)(originalTotal / 10000);
+        points += earned;
+
+        cout << "Pembelian berhasil!\n";
+        cout << "Total bayar: Rp" << total << endl;
+        cout << "Poin didapat: " << earned << endl;
+        cout << "Poin tersisa: " << points << endl;
     }
 
     void borrow(Book &b) {
@@ -141,27 +168,18 @@ public:
 vector<unique_ptr<Item>> catalogue;
 vector<Member> members;
 
-/**
- * Search Item
- */
 Item* findItem(const string &id) {
     for (auto &p : catalogue)
         if (p->getId() == id) return p.get();
     return nullptr;
 }
 
-/**
- * Search Member
- */
 Member* findMember(const string &id) {
     for (auto &m : members)
         if (m.id == id) return &m;
     return nullptr;
 }
 
-/**
- * Load CSV
- */
 void saveCSV() {
     logger.write("[SAVE CSV]");
     ofstream f("catalogue.csv");
@@ -235,9 +253,6 @@ int main() {
 
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
-        /**
-         * Tampilkan Katalog
-         */
         if (c == 1) {
             cout << "\n=== CATALOGUE ===\n";
             for (auto &p : catalogue)
@@ -248,9 +263,6 @@ int main() {
                      << p->getStock() << endl;
         }
 
-        /**
-         * Tambah Item
-         */
         else if (c == 2) {
             cout << "\n1.Book  2.EBook  3.AudioBook\nPilih tipe: ";
             int t;
@@ -286,9 +298,6 @@ int main() {
             cout << "Item berhasil ditambahkan!\n";
         }
 
-        /**
-         * Tambah Member
-         */
         else if (c == 3) {
             string id, name;
             double bal;
@@ -306,9 +315,6 @@ int main() {
             cout << "Member berhasil ditambahkan!\n";
         }
 
-        /**
-         * Beli
-         */
         else if (c == 4) {
             string mid, iid;
             int qty;
@@ -328,8 +334,14 @@ int main() {
                 continue;
             }
 
+            cout << "Gunakan loyalty points? (1 = ya, 0 = tidak): ";
+            int r;
+            cin >> r;
+
+            bool redeem = (r == 1);
+
             try {
-                m->purchase(*it, qty);
+                m->purchase(*it, qty, redeem);
                 logger.write("[SUCCESS] Pembelian item: " + iid);
             }
             catch (StoreException &e) {
@@ -337,9 +349,6 @@ int main() {
             }
         }
 
-        /**
-         * Pinjam
-         */
         else if (c == 5) {
             string mid, iid;
             cout << "ID Member: "; getline(cin, mid);
@@ -361,6 +370,7 @@ int main() {
                 cout << "Error: " << e.what() << endl;
             }
         }
+
         else if (c == 6) saveCSV();
         else if (c == 7) break;
     }
