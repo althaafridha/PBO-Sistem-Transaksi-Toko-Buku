@@ -7,12 +7,12 @@
 
 ## Video Penjelasan Project  
 Video penjelasan terkait alur program, desain kelas, exception handling, RAII Logger, dan cara kerja sistem:  
-
+https://drive.google.com/file/d/17VT5JJUKo3xwqbBv0dgfO1iKz5hA8BBW/view?usp=sharing
 
 ---
 
 ## Repository Project  
-https://github.com/althaafridha/PBO-Sistem-Transaksi-Toko-Buku/edit/main/README.md
+https://github.com/althaafridha/PBO-Sistem-Transaksi-Toko-Buku/
 
 ---
 
